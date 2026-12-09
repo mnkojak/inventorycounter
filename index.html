@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="عدّاد الجرد">
+<meta name="theme-color" content="#0f766e">
+<title>عدّاد الجرد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f4; --card:#fff; --ink:#14232b; --mute:#64767f; --line:#dbe3e7;
+  --brand:#0f766e; --brand-d:#0b5a54; --brand-l:#d9f2ee;
+  --amber:#b45309; --amber-l:#fff3d6; --red:#b91c1c; --red-l:#fde4e4; --green:#15803d;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Cairo','Segoe UI',Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+input{font:inherit;color:inherit}
+.num,.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+#app{height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto;background:var(--bg)}
+
+/* top bar */
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--brand);color:#fff}
+header h1{font-size:17px;margin:0;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font-size:11px;font-weight:400;opacity:.85}
+.ib{background:rgba(255,255,255,.16);color:#fff;border-radius:12px;height:40px;padding:0 10px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+.ib:active{background:rgba(255,255,255,.3)}
+
+main{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+nav{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;padding:10px 4px;font-weight:700;color:var(--mute);font-size:15px;border-top:3px solid transparent}
+nav button.on{color:var(--brand);border-top-color:var(--brand)}
+nav .badge{background:var(--brand);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px;margin-inline-start:4px}
+
+/* scan input */
+.scanbar{display:flex;gap:8px;position:relative}
+.scanbar input{flex:1;min-width:0;height:52px;border:2px solid var(--brand);border-radius:14px;padding:0 14px;font-size:18px;background:#fff;text-align:right}
+.scanbar input:focus{outline:none;box-shadow:0 0 0 4px var(--brand-l)}
+.cambtn{width:52px;height:52px;border-radius:14px;background:var(--brand);color:#fff;font-size:24px}
+.sugg{position:absolute;top:56px;inset-inline:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;overflow:hidden}
+.sugg button{display:block;width:100%;text-align:right;background:#fff;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.sugg button:active{background:var(--brand-l)}
+.sugg small{color:var(--mute)}
+
+.card{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:0 1px 3px #0001}
+
+/* current item */
+.item .name{font-size:20px;font-weight:800;line-height:1.35;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#eef3f5;border-radius:99px;padding:2px 10px;font-size:13px;color:var(--mute);font-weight:600}
+.chip.hl{background:var(--amber-l);color:var(--amber)}
+.bcbox{margin-top:10px;padding:8px 10px 4px;border:1px dashed var(--line);border-radius:12px;text-align:center;background:#fff}
+.bcbox svg{display:block;width:100%;height:64px}
+.bcbox .digits{font-size:17px;letter-spacing:3px;font-weight:700;margin-top:8px;padding-bottom:4px}
+.counter{display:flex;align-items:center;gap:10px;margin-top:10px}
+.counter .big{flex:1;text-align:center;line-height:1}
+.counter .big b{display:block;font-size:56px;font-weight:800;color:var(--brand)}
+.counter .big span{display:block;font-size:14px;color:var(--mute);margin-top:4px;font-weight:600;min-height:20px}
+.rb{width:64px;height:64px;border-radius:18px;font-size:34px;font-weight:800;line-height:1}
+.rb.plus{background:var(--brand);color:#fff}
+.rb.minus{background:#e7edf0;color:var(--ink)}
+.rb:active{transform:scale(.95)}
+
+.perscan{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--amber-l);border-radius:12px;padding:6px 10px}
+.perscan label{flex:1;font-weight:700;font-size:14px;color:var(--amber)}
+.perscan input{width:84px;height:38px;border:1px solid #e6c98a;border-radius:10px;text-align:center;font-size:18px;font-weight:700;background:#fff}
+
+/* manual */
+.manual h3,.logbox h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:700}
+.calc{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:end;gap:6px}
+.calc .f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.calc .f span{font-size:12px;color:var(--mute);font-weight:600;text-align:center}
+.calc input{height:46px;width:100%;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-size:20px;font-weight:700;background:#fff}
+.calc input:focus{outline:none;border-color:var(--brand)}
+.calc .x{font-size:20px;color:var(--mute);padding-bottom:9px}
+.calcrow{display:flex;gap:8px;margin-top:8px;align-items:center}
+.calcrow .tot{flex:1;font-size:15px;color:var(--mute);font-weight:600}
+.calcrow .tot b{font-size:22px;color:var(--ink)}
+.addbtn{background:var(--brand);color:#fff;border-radius:12px;height:46px;padding:0 22px;font-weight:800;font-size:16px}
+.addbtn:disabled{opacity:.35}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.quick button{background:#eef3f5;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;color:var(--brand-d)}
+
+.logbox .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.logbox .row:first-of-type{border-top:0}
+.logbox .row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.undo{background:none;color:var(--red);font-weight:700;font-size:14px}
+
+.warnbox{background:var(--red-l);color:var(--red);border-radius:10px;padding:6px 10px;margin-top:8px;font-weight:700;font-size:14px}
+.warnbox:empty{display:none}
+.login{max-width:420px;margin:auto;width:100%;text-align:center;padding:20px}
+.login h2{margin:0 0 10px}
+.login select,.login input{width:100%;height:52px;border:2px solid var(--brand);border-radius:14px;font-size:20px;text-align:center;margin:6px 0;background:#fff}
+.login .bigbtn{width:100%;margin-top:8px}
+.login #lerr{color:var(--red);font-weight:700;min-height:22px}
+.wg{background:var(--amber-l);border:2px solid #e6c98a}
+.wg .btns{display:flex;gap:8px;margin-top:8px}.wg .btns button{flex:1;height:44px;border-radius:12px;font-weight:700;background:#fff}
+/* empty / load */
+.drop{margin:auto 0;text-align:center;padding:28px 18px;border:3px dashed #9bb7b3;border-radius:22px;background:#fff}
+.drop .ic{font-size:54px}
+.drop h2{margin:6px 0;font-size:22px}
+.drop p{color:var(--mute);margin:4px 0 14px;font-size:14px}
+.bigbtn{background:var(--brand);color:#fff;border-radius:14px;padding:14px 26px;font-weight:800;font-size:18px}
+.unk{background:var(--red-l);border:2px solid #f3b4b4}
+.unk h3{margin:0 0 6px;color:var(--red);font-size:17px}
+.unk input{width:100%;height:46px;border:1.5px solid #e3a0a0;border-radius:12px;padding:0 12px;margin:8px 0;font-size:17px}
+.unk .btns{display:flex;gap:8px}
+.unk .btns button{flex:1;height:44px;border-radius:12px;font-weight:700}
+.pick button{display:block;width:100%;text-align:right;background:#eef3f5;border-radius:12px;padding:10px 12px;margin-top:6px;font-weight:700}
+
+/* list tab */
+.sumbar{display:flex;gap:8px}
+.sumbar .card{flex:1;text-align:center;padding:8px}
+.sumbar b{display:block;font-size:24px;color:var(--brand)}
+.sumbar span{font-size:12px;color:var(--mute);font-weight:600}
+.tools{display:flex;gap:8px}
+.tools input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff}
+.tools button{height:44px;border-radius:12px;padding:0 14px;font-weight:700;background:var(--brand);color:#fff;white-space:nowrap}
+.tools button.sec{background:#e7edf0;color:var(--ink)}
+.li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px #0001;text-align:right;width:100%}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:15px;line-height:1.3}
+.li .t small{color:var(--mute);font-size:12px}
+.li .q{text-align:center;min-width:64px}
+.li .q b{display:block;font-size:26px;color:var(--brand);line-height:1}
+.li .q small{font-size:11px;color:var(--mute)}
+.li.unkn{border-inline-start:5px solid var(--red)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+
+dialog{border:0;border-radius:20px;padding:18px;width:min(92vw,380px);box-shadow:0 20px 60px #0006;font-family:inherit;color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 6px}
+dialog input{width:100%;height:56px;border:2px solid var(--brand);border-radius:14px;text-align:center;font-size:28px;font-weight:800;margin:10px 0}
+dialog .btns{display:flex;gap:8px}
+dialog .btns button{flex:1;height:46px;border-radius:12px;font-weight:800;font-size:16px;background:#e7edf0}
+dialog .btns .ok{background:var(--brand);color:#fff}
+dialog .btns .danger{background:var(--red);color:#fff}
+
+/* camera */
+#cam{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#cam.on{display:flex}
+#cam video{flex:1;min-height:0;width:100%;object-fit:cover}
+#cam .frame{position:absolute;inset:0 0 auto 0;bottom:170px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#cam .frame i{width:78%;height:34%;border:3px solid #fff9;border-radius:16px;box-shadow:0 0 0 100vmax #0004}
+#cam.flash .frame i{border-color:#4ade80}
+#cam .mini{background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;min-height:170px}
+#cam .mini .t{flex:1;min-width:0}
+#cam .mini .t b{font-size:17px;display:block;line-height:1.3}
+#cam .mini .t small{color:var(--mute)}
+#cam .mini .c{text-align:center}
+#cam .mini .c b{font-size:44px;color:var(--brand);display:block;line-height:1;font-weight:800}
+#cam .close{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px;background:#000a;color:#fff;border-radius:12px;height:44px;padding:0 16px;font-weight:700;z-index:2}
+#cam .msg{position:absolute;top:calc(60px + env(safe-area-inset-top));inset-inline:12px;text-align:center;color:#fff;background:#000a;border-radius:12px;padding:8px;font-size:14px;display:none}
+
+/* display (monitor) mode */
+body.display header,body.display nav,body.display #app main{display:none}
+#disp{display:none}
+body.display #disp{display:flex}
+body.display{overflow:auto;background:#fff}
+body.display #app{display:none}
+#disp{position:fixed;inset:0;background:#fff;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:3vh 4vw;text-align:center}
+#disp .g{color:var(--mute);font-size:3vh;font-weight:700}
+#disp .n{font-size:6vh;font-weight:800;line-height:1.3}
+#disp svg{width:min(88vw,1100px);height:34vh}
+#disp .d{font-size:7vh;letter-spacing:.6vh;font-weight:800}
+#disp .c{font-size:18vh;font-weight:800;color:var(--brand);line-height:1}
+#disp .b{font-size:3.4vh;color:var(--mute);font-weight:600}
+#disp .w{font-size:5vh;color:var(--mute)}
+@media (max-height:640px){.counter .big b{font-size:44px}.rb{width:56px;height:56px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="ttl">عدّاد الجرد<small id="sub">حمّل ملف الإكسل للبدء</small></h1>
+    <button class="ib" id="btnSync" title="المزامنة">☁</button>
+    <button class="ib" id="btnUser" title="الموظف"></button>
+    <button class="ib" id="btnDisp" title="شاشة العرض للباركود">🖥</button>
+    <button class="ib" id="btnFile" title="تحميل ملف الإكسل">📂</button>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button id="tabScan" class="on">📷 المسح</button>
+    <button id="tabList">📋 الجرد <span class="badge num" id="cnt">0</span></button>
+  </nav>
+</div>
+
+<div id="disp"></div>
+
+<div id="cam">
+  <button class="close" id="camClose">✕ إغلاق</button>
+  <div class="msg" id="camMsg"></div>
+  <video id="vid" playsinline muted autoplay></video>
+  <div class="frame"><i></i></div>
+  <div class="mini">
+    <div class="t"><b id="cmName">وجّه الكاميرا نحو الباركود</b><small id="cmSub"></small></div>
+    <div class="c"><b class="num" id="cmCnt">0</b></div>
+    <button class="rb minus" id="cmMinus">−</button>
+    <button class="rb plus" id="cmPlus">+</button>
+  </div>
+</div>
+
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AR_DIGITS='٠١٢٣٤٥٦٧٨٩', FA_DIGITS='۰۱۲۳۴۵۶۷۸۹';
+function toLatin(s){return String(s??'').replace(/[٠-٩]/g,d=>AR_DIGITS.indexOf(d)).replace(/[۰-۹]/g,d=>FA_DIGITS.indexOf(d)).replace(/٫/g,'.')}
+const fmt=n=>{n=Math.round((+n||0)*1000)/1000;return n.toLocaleString('en-US',{maximumFractionDigits:3,useGrouping:true})};
+function normBC(v){
+  if(v===null||v===undefined||v==='')return '';
+  if(typeof v==='number')v=Number.isInteger(v)?v.toFixed(0):String(v);
+  let s=toLatin(v).trim().replace(/\.0+$/,'').replace(/[\s\-]/g,'');
+  if(/^\d+$/.test(s))s=s.replace(/^0+/,'');
+  return s.toUpperCase();
+}
+const num=v=>{const n=parseFloat(toLatin(v));return isFinite(n)?n:null};
+
+/* ================= state ================= */
+const DEFAULT_SCRIPT_URL=''; // ← الصق هنا رابط Apps Script (ينتهي بـ /exec) لتجنب إدخاله على كل جهاز
+const KEY='cc_state_v2', KEYI='cc_items_v2', KEYU='cc_user_v2';
+let ME=null, others={}, itemById=new Map();
+let S={items:[],fileName:'',unknown:{},log:[],perScan:{},dupChoice:{},cur:null};
+let idx=new Map();      // normalized barcode -> [{id,level}]
+let tab='scan', pending=null, pick=null, sugg=[];
+let totals=new Map();
+
+const ukey=()=>KEY+'_'+(ME?ME.name:'');
+function save(){
+  try{localStorage.setItem(KEYI,JSON.stringify({items:S.items,fileName:S.fileName}))}catch(e){}
+  if(ME)try{localStorage.setItem(ukey(),JSON.stringify({unknown:S.unknown,log:S.log,perScan:S.perScan,dupChoice:S.dupChoice,cur:S.cur}))}catch(e){}
+}
+function loadState(){
+  S.unknown={};S.log=[];S.perScan={};S.dupChoice={};S.cur=null;
+  try{const b=JSON.parse(localStorage.getItem(ukey())||'null');if(b)Object.assign(S,b)}catch(e){}
+  recompute();if(S.cur&&!getItem(S.cur.id))S.cur=null;
+}
+function load(){
+  try{const a=JSON.parse(localStorage.getItem(KEYI)||'null');if(a){S.items=a.items||[];S.fileName=a.fileName||''}}catch(e){}
+  try{ME=JSON.parse(localStorage.getItem(KEYU)||'null')}catch(e){ME=null}
+  buildIndex();if(ME)loadState();
+}
+
+/* ================= excel parsing ================= */
+const COLS={
+  name:['اسم المادة'], group:['اسم المجموعة التابعة لها','المجموعة'],
+  u1:['الوحدة الولى','الوحدة الأولى'], u2:['الوحدة الثانية'], f2:['عامل تحويل الوحدة الثاني','عامل تحويل الوحدة الثانية'],
+  u3:['الوحدة الثالثة'], f3:['عامل تحويل الوحدة الثالثة'],
+  b1:['باركود الوحدة الأولى'], b2:['باركود الوحدة الثانية'], b3:['باركود الوحدة الثالثة'],
+  a1:['الباركود البديل للوحدة الأولى'], a2:['الباركود البديل للوحدة الثانية'], a3:['الباركود البديل للوحدة الثالثة'],
+  qty:['الكمية الموجودة']
+};
+const FALLBACK={name:0,group:1,u1:2,u2:3,f2:4,u3:5,f3:6,b1:11,b2:12,b3:13,a1:14,a2:15,a3:16,qty:17};
+function parseRows(aoa){
+  if(!aoa.length)throw new Error('الملف فارغ');
+  const head=aoa[0].map(h=>String(h??'').replace(/\s+/g,' ').trim());
+  const col={};
+  for(const k in COLS){
+    let i=head.findIndex(h=>COLS[k].includes(h));
+    col[k]=i>=0?i:FALLBACK[k];
+  }
+  const items=[],seen=new Set();
+  for(let r=1;r<aoa.length;r++){
+    const row=aoa[r];if(!row)continue;
+    const g=k=>row[col[k]];
+    const name=String(g('name')??'').trim();
+    const bcs=[[g('b1'),g('a1')],[g('b2'),g('a2')],[g('b3'),g('a3')]].map(a=>a.map(x=>normBC(x)).filter(Boolean));
+    if(!name&&!bcs.flat().length)continue;
+    const f2=num(g('f2'))||1, f3=num(g('f3'))||1;
+    const base=bcs.flat()[0]||('n:'+name);let kk=base,nn=2;while(seen.has(kk))kk=base+'#'+(nn++);seen.add(kk);
+    items.push({
+      id:kk, name:name||'(بدون اسم)', group:String(g('group')??'').trim(),
+      u:[String(g('u1')??'قطعة').trim()||'قطعة', String(g('u2')??'').trim(), String(g('u3')??'').trim()],
+      f:[1,f2,f3], bc:bcs, qty:num(g('qty'))
+    });
+  }
+  return items;
+}
+function buildIndex(){
+  idx=new Map();itemById=new Map(S.items.map(i=>[i.id,i]));
+  for(const it of S.items)it.bc.forEach((arr,lv)=>arr.forEach(b=>{
+    if(!idx.has(b))idx.set(b,[]);
+    const l=idx.get(b);if(!l.some(x=>x.id===it.id&&x.level===lv))l.push({id:it.id,level:lv});
+  }));
+}
+function loadItems(items,fileName){
+  S.items=items;S.fileName=fileName||'';
+  // keep counts only if the log still refers to valid ids
+  buildIndex();save();render();
+}
+async function readFile(f){
+  if(typeof XLSX==='undefined'){toast('تعذّر تحميل مكتبة الإكسل — تأكد من اتصال الإنترنت ثم أعد فتح الصفحة');return}
+  try{
+    const buf=await f.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array',cellDates:false,raw:true});
+    let best=null,bestN=-1;
+    for(const n of wb.SheetNames){
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
+      const cnt=aoa.filter(r=>r&&r[0]).length;
+      if(cnt>bestN){bestN=cnt;best=aoa}
+    }
+    const items=parseRows(best);
+    if(!items.length)throw new Error('لم أجد مواد في الملف');
+    loadItems(items,f.name);
+    toast('تم تحميل '+fmt(items.length)+' مادة');
+  }catch(e){toast('خطأ في قراءة الملف: '+e.message)}
+}
+
+/* ================= counting ================= */
+function recompute(){
+  totals=new Map();
+  for(const e of S.log)totals.set(e.i,(totals.get(e.i)||0)+e.p);
+}
+function getItem(id){
+  if(String(id).startsWith('u:')){
+    const u=S.unknown[id];return u?{id,name:u.name,group:'غير موجود في الملف',u:['قطعة','',''],f:[1,1,1],bc:[[u.bc],[],[]],unknown:true}:null;
+  }
+  return itemById.get(id)||null;
+}
+function perOf(it,lv){const k=it.id+':'+lv;return S.perScan[k]!==undefined?S.perScan[k]:it.f[lv]}
+function breakdown(it,total){
+  let rem=Math.round(total*1000)/1000,parts=[];
+  for(const lv of [2,1]){
+    const f=it.f[lv],u=it.u[lv];
+    if(u&&f>1&&rem>=f){const q=Math.floor(rem/f);parts.push(fmt(q)+' '+u);rem=Math.round((rem-q*f)*1000)/1000}
+  }
+  if(parts.length&&rem>0)parts.push(fmt(rem)+' '+it.u[0]);
+  return parts.join(' + ');
+}
+function pushEntry(e){
+  e.t=Date.now();e.uid=(ME?ME.name:'?')+'-'+e.t.toString(36)+Math.random().toString(36).slice(2,6);S.log.push(e);recompute();
+}
+function addScan(id,lv,code){
+  const it=getItem(id);if(!it)return;
+  const per=perOf(it,lv);
+  const last=S.log[S.log.length-1];
+  if(last&&last.k==='s'&&!last.at&&last.i===id&&last.lv===lv&&last.per===per){last.n++;last.p+=per;last.t=Date.now();recompute()}
+  else pushEntry({k:'s',i:id,lv,per,n:1,p:per});
+  S.cur={id,lv,bc:code||it.bc[lv][0]||it.bc.flat()[0]||''};
+  afterChange();
+}
+const remaining=e=>(e.k==='s'?e.n:1)-(e.u||0);
+function cutOrReverse(e){
+  if(!e.at){ if(e.k==='s'&&e.n>1){e.n--;e.p-=e.per}else S.log.splice(S.log.indexOf(e),1) }
+  else{ const amt=e.k==='s'?e.per:e.p; e.u=(e.u||0)+1; pushEntry({k:'r',i:e.i,p:-amt,d:'تراجع'}); }
+}
+function undoOne(id){
+  for(let j=S.log.length-1;j>=0;j--){const e=S.log[j];if(e.i!==id||e.k==='r'||remaining(e)<=0)continue;cutOrReverse(e);recompute();afterChange();return true}
+  return false;
+}
+function undoLast(){
+  for(let j=S.log.length-1;j>=0;j--){const e=S.log[j];if(e.k==='r'||remaining(e)<=0)continue;cutOrReverse(e);recompute();afterChange();return}
+}
+function afterChange(){save();render();pushDisplay();camUpdate();scheduleSync()}
+
+/* ================= scan handling ================= */
+let lastCode='',lastTime=0;
+function handleScan(raw,src){
+  const code=normBC(raw);if(!code)return;
+  const now=Date.now();
+  if(src==='cam'&&code===lastCode&&now-lastTime<1400){return}
+  lastCode=code;lastTime=now;
+  pending=null;pick=null;sugg=[];warnG=null;
+  const m=idx.get(code);
+  if(m&&m.length){
+    let hit=m[0];
+    if(m.length>1){
+      const ch=S.dupChoice[code];
+      const found=ch&&m.find(x=>x.id===ch);
+      if(found)hit=found;
+      else{pick={code,list:m};beep(false);render();return}
+    }
+    countHit(hit,code,false);return;
+  }
+  // previously-added unknown barcode
+  const uk='u:'+code;
+  if(S.unknown[uk]){addScan(uk,0,code);beep(true);flashCam();return}
+  pending={code};beep(false);render();
+}
+let warnG=null;
+function othersFor(id){return Object.entries(others[id]||{}).filter(([u,t])=>ME&&u!==ME.name&&t!==0)}
+function countHit(hit,code,force){
+  const it=getItem(hit.id);
+  if(!force&&ME&&ME.groups&&ME.groups.length&&it&&it.group&&!ME.groups.includes(it.group)){warnG={hit,code,group:it.group};beep(false);render();return}
+  const o=othersFor(hit.id);
+  if(o.length&&!(totals.get(hit.id)))toast('⚠ هذه المادة عدّها أيضاً: '+o.map(x=>x[0]+' ('+fmt(x[1])+')').join('، '));
+  addScan(hit.id,hit.level,code);beep(!o.length);flashCam();
+}
+function chooseDup(i){
+  const m=pick.list[i];S.dupChoice[pick.code]=m.id;
+  const code=pick.code;pick=null;countHit(m,code,false);
+}
+function saveUnknown(){
+  const name=($('#unName').value||'').trim();if(!name){$('#unName').focus();return}
+  const id='u:'+pending.code;S.unknown[id]={name,bc:pending.code};
+  const code=pending.code;pending=null;addScan(id,0,code);
+}
+
+/* ================= sound ================= */
+let ac;
+function beep(ok){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.type=ok?'sine':'square';o.frequency.value=ok?1040:200;
+    g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(ok?.12:.35));
+    o.start();o.stop(ac.currentTime+(ok?.12:.35));
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80])}catch(e){}
+}
+let tt;
+function toast(msg){
+  let t=$('#toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:84px;inset-inline:16px;margin:auto;max-width:420px;background:#14232bee;color:#fff;border-radius:14px;padding:12px 16px;z-index:99;text-align:center;font-weight:600;font-size:15px';document.body.appendChild(t)}
+  t.textContent=msg;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3200);
+}
+
+/* ================= barcode drawing ================= */
+const EL=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EG=['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+const ER=['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+const EP=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+const C128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+function eanCheck(d){let s=0;for(let i=0;i<d.length-1;i++)s+=(+d[i])*((d.length-1-i)%2===1?3:1);return (10-s%10)%10===+d[d.length-1]}
+function barBits(code){
+  let c=code;
+  if(/^\d{12}$/.test(c))c='0'+c;           // UPC-A
+  if(/^\d{13}$/.test(c)&&eanCheck(c)){
+    const p=EP[+c[0]];let b='101';
+    for(let i=1;i<=6;i++)b+=(p[i-1]==='L'?EL:EG)[+c[i]];
+    b+='01010';for(let i=7;i<=12;i++)b+=ER[+c[i]];return b+'101';
+  }
+  if(/^\d{8}$/.test(c)&&eanCheck(c)){
+    let b='101';for(let i=0;i<4;i++)b+=EL[+c[i]];b+='01010';for(let i=4;i<8;i++)b+=ER[+c[i]];return b+'101';
+  }
+  // Code 128-B
+  const raw=code.replace(/[^\x20-\x7e]/g,'');if(!raw)return '';
+  const vals=[104];for(const ch of raw)vals.push(ch.charCodeAt(0)-32);
+  let sum=104;for(let i=1;i<vals.length;i++)sum+=i*vals[i];
+  vals.push(sum%103,106);
+  let b='';
+  for(const v of vals){const p=C128[v];for(let i=0;i<p.length;i++)b+=(i%2===0?'1':'0').repeat(+p[i])}
+  return b;
+}
+function barcodeSVG(code){
+  const bits=barBits(code);if(!bits)return '';
+  const q=10,w=bits.length+q*2;let r='',i=0;
+  while(i<bits.length){
+    if(bits[i]==='1'){let j=i;while(j<bits.length&&bits[j]==='1')j++;r+=`<rect x="${q+i}" y="0" width="${j-i}" height="60"/>`;i=j}else i++;
+  }
+  return `<svg viewBox="0 0 ${w} 60" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000" aria-hidden="true">${r}</svg>`;
+}
+
+/* ================= render ================= */
+function currentView(){
+  if(!S.cur)return null;
+  const it=getItem(S.cur.id);if(!it)return null;
+  const total=totals.get(it.id)||0;
+  return {it,lv:S.cur.lv,bc:S.cur.bc,total};
+}
+function render(){
+  $('#btnUser').style.display=ME?'':'none';$('#btnUser').textContent=ME?'👤 '+ME.name:'';
+  if(!ME){renderLogin();return}
+  $('#sub').innerHTML=S.items.length?('<bdi>'+esc(S.fileName||'ملف محمّل')+'</bdi> • <bdi class="num">'+fmt(S.items.length)+'</bdi> مادة'):'حمّل ملف الإكسل للبدء';
+  const counted=countedKeys().length;$('#cnt').textContent=fmt(counted);
+  $('#tabScan').classList.toggle('on',tab==='scan');$('#tabList').classList.toggle('on',tab==='list');
+  const m=$('#main');
+  if(!S.items.length){
+    m.innerHTML=`<div class="drop"><div class="ic">📦</div><h2>ابدأ بتحميل ملف الإكسل</h2>
+    <p>نفس ترتيب الأعمدة: اسم المادة، الوحدات، عوامل التحويل، الباركودات…</p>
+    <button class="bigbtn" id="dropBtn">📂 اختر ملف الإكسل</button></div>`;
+    $('#dropBtn').onclick=()=>$('#file').click();return;
+  }
+  m.innerHTML=tab==='scan'?scanHTML():listHTML();
+  bindMain();
+}
+function countedKeys(){return [...totals.entries()].filter(([k,v])=>v!==0).map(([k])=>k)}
+
+function scanHTML(){
+  let h=`<div class="scanbar"><input id="q" type="text" inputmode="${isTouch()?'none':'text'}" autocomplete="off" placeholder="امسح الباركود أو اكتب اسم المادة" enterkeyhint="done">
+    <button class="cambtn" id="camOpen" title="كاميرا">📷</button>`;
+  if(sugg.length)h+=`<div class="sugg">`+sugg.map((s,i)=>`<button data-s="${i}">${esc(s.name)} <small>${esc(s.group)}</small></button>`).join('')+`</div>`;
+  h+=`</div>`;
+  if(pending)h+=`<div class="card unk"><h3>⚠ باركود غير موجود في الملف</h3><div class="num" style="font-weight:800;font-size:20px">${esc(pending.code)}</div>
+    <input id="unName" placeholder="اكتب اسم المادة لإضافتها" autocomplete="off">
+    <div class="btns"><button class="ok" id="unSave" style="background:var(--brand);color:#fff">إضافة وعدّ</button><button id="unCancel" style="background:#fff">تجاهل</button></div></div>`;
+  if(pick)h+=`<div class="card pick"><b>هذا الباركود مكرر في أكثر من مادة — اختر المادة:</b>`+pick.list.map((x,i)=>{const it=getItem(x.id);return `<button data-p="${i}">${esc(it.name)}</button>`}).join('')+`</div>`;
+  if(warnG)h+=`<div class="card wg"><b>⚠ هذه المادة من قسم «${esc(warnG.group)}» وليست ضمن أقسامك.</b><div class="btns"><button id="wgYes">عدّها رغم ذلك</button><button id="wgNo">تجاهل</button></div></div>`;
+  const v=currentView();
+  if(!v){
+    h+=`<div class="card" style="text-align:center;color:var(--mute);padding:26px 12px"><div style="font-size:44px">🔎</div><b style="color:var(--ink);font-size:18px">جاهز للمسح</b><br>امسح أي باركود بالقارئ أو الكاميرا،<br>كل مسحة تُضاف إلى العدد تلقائياً.</div>`;
+  }else{
+    const {it,lv,bc,total}=v,per=perOf(it,lv);
+    const unitName=it.u[lv]||it.u[0];
+    const scans=S.log.filter(e=>e.i===it.id&&e.k==='s').reduce((a,e)=>a+e.n,0);
+    h+=`<div class="card item"><p class="name">${esc(it.name)}</p><div class="chips">
+      ${it.group?`<span class="chip">${esc(it.group)}</span>`:''}
+      <span class="chip">الوحدة: ${esc(it.u[0])}</span>
+      ${it.u[1]&&it.f[1]>1?`<span class="chip">${esc(it.u[1])} = <span class="num">${fmt(it.f[1])}</span> ${esc(it.u[0])}</span>`:''}
+      ${it.u[2]&&it.f[2]>1?`<span class="chip">${esc(it.u[2])} = <span class="num">${fmt(it.f[2])}</span> ${esc(it.u[0])}</span>`:''}
+      ${lv>0?`<span class="chip hl">باركود ${esc(unitName)}</span>`:''}</div>
+      <div id="oth">${othersHTML(it)}</div>
+      <div class="bcbox">${barcodeSVG(bc)}<div class="digits ltr">${esc(bc)}</div></div>
+      <div class="counter"><button class="rb minus" id="minus">−</button>
+        <div class="big"><b class="num">${fmt(total)}</b><span>${esc(it.u[0])}${breakdown(it,total)?' = '+esc(breakdown(it,total)):''}</span></div>
+        <button class="rb plus" id="plus">+</button></div>
+      <div class="perscan"><label>كل مسحة تضيف (${esc(it.u[0])})</label><input id="per" class="num" inputmode="decimal" value="${fmt(per)}"></div>
+      </div>`;
+    h+=`<div class="card manual"><h3>إضافة يدوية (عدد × عدد × عدد)</h3>
+      <div class="calc"><div class="f"><span>العدد</span><input id="c1" class="num" inputmode="decimal" placeholder="1"></div><div class="x">×</div>
+      <div class="f"><span>في كل</span><input id="c2" class="num" inputmode="decimal" placeholder="1"></div><div class="x">×</div>
+      <div class="f"><span>في كل</span><input id="c3" class="num" inputmode="decimal" placeholder="1"></div></div>
+      <div class="calcrow"><div class="tot">المجموع: <b class="num" id="ctot">0</b> ${esc(it.u[0])}</div><button class="addbtn" id="cadd" disabled>إضافة</button></div>
+      ${quickChips(it)}</div>`;
+  }
+  const recent=S.log.slice(-4).reverse();
+  if(recent.length){
+    h+=`<div class="card logbox"><h3>آخر العمليات <button class="undo" id="undo" style="float:left">↶ تراجع عن الأخيرة</button></h3>`+
+    recent.map(e=>{const it=getItem(e.i);return `<div class="row"><span>${esc(it?it.name:'؟')}</span><span class="num">${esc(entryText(e))}</span></div>`}).join('')+`</div>`;
+  }
+  return h;
+}
+function quickChips(it){
+  const c=[];
+  if(it.u[1]&&it.f[1]>1)c.push([it.u[1],it.f[1]]);
+  if(it.u[2]&&it.f[2]>1)c.push([it.u[2],it.f[2]]);
+  [6,10,12,24].forEach(n=>{if(!c.some(x=>x[1]===n))c.push([null,n])});
+  return `<div class="quick">`+c.slice(0,6).map(([u,n])=>`<button data-q="${n}">${u?esc(u)+' = ':''}<span class="num">${fmt(n)}</span></button>`).join('')+`</div>`;
+}
+function entryText(e){
+  if(e.k==='s')return e.n>1||e.per!==1?`${fmt(e.n)} مسحة × ${fmt(e.per)} = ${fmt(e.p)}`:`+${fmt(e.p)}`;
+  if(e.k==='m')return `${e.d} = ${fmt(e.p)}`;
+  if(e.k==='r')return 'تراجع '+fmt(e.p);
+  return (e.p>0?'+':'')+fmt(e.p)+' تعديل';
+}
+function listHTML(){
+  const keys=countedKeys();
+  const q=toLatin(listQ).trim().toLowerCase();
+  let rows=keys.map(k=>({it:getItem(k),total:totals.get(k)})).filter(r=>r.it);
+  const totalPieces=rows.reduce((a,r)=>a+r.total,0);
+  if(q)rows=rows.filter(r=>r.it.name.toLowerCase().includes(q)||r.it.bc.flat().some(b=>b.includes(q)));
+  // newest first
+  const order=new Map();S.log.forEach((e,i)=>order.set(e.i,i));
+  rows.sort((a,b)=>(order.get(b.it.id)||0)-(order.get(a.it.id)||0));
+  let h=`<div class="sumbar"><div class="card"><b class="num">${fmt(keys.length)}</b><span>صنف معدود</span></div><div class="card"><b class="num">${fmt(totalPieces)}</b><span>إجمالي القطع</span></div></div>
+  <div class="tools"><input id="lq" placeholder="بحث في الجرد…" value="${esc(listQ)}"><button id="exp">⬇ Excel</button><button class="sec" id="clr">🗑</button></div>`;
+  if(!rows.length)h+=`<div class="empty">${keys.length?'لا نتائج':'لم يتم عدّ أي مادة بعد'}</div>`;
+  else h+=rows.map(r=>{const it=r.it,b=breakdown(it,r.total);return `<button class="li${it.unknown?' unkn':''}" data-id="${esc(it.id)}"><div class="t"><b>${esc(it.name)}</b><small class="num">${esc(it.bc.flat()[0]||'')}${b?' • '+esc(b):''}</small></div><div class="q"><b class="num">${fmt(r.total)}</b><small>${esc(it.u[0])}</small></div></button>`}).join('');
+  return h;
+}
+let listQ='';
+function isTouch(){return matchMedia('(pointer:coarse)').matches}
+
+function bindMain(){
+  const q=$('#q');
+  if(q){
+    q.onkeydown=e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();const v=toLatin(q.value).trim();q.value='';
+        if(!v)return;
+        if(/^[0-9A-Za-z\-]{4,}$/.test(v)&&/\d/.test(v)){sugg=[];handleScan(v,'kbd')}
+        else if(sugg.length){selectSugg(0)}
+      }
+    };
+    q.oninput=()=>{
+      const v=toLatin(q.value).trim().toLowerCase();
+      if(v.length>=2&&!/^\d+$/.test(v)){
+        sugg=S.items.filter(it=>it.name.toLowerCase().includes(v)).slice(0,6);
+      }else sugg=[];
+      const box=document.querySelector('.sugg');if(box)box.remove();
+      if(sugg.length){
+        const d=document.createElement('div');d.className='sugg';
+        d.innerHTML=sugg.map((s,i)=>`<button data-s="${i}">${esc(s.name)} <small>${esc(s.group)}</small></button>`).join('');
+        q.parentNode.appendChild(d);bindSugg();
+      }
+    };
+    if(!isTouch()&&!document.querySelector('dialog[open]')&&!$('#unName'))q.focus();
+  }
+  bindSugg();
+  $('#camOpen')&&($('#camOpen').onclick=camStart);
+  $('#wgYes')&&($('#wgYes').onclick=()=>{const w=warnG;warnG=null;countHit(w.hit,w.code,true)});
+  $('#wgNo')&&($('#wgNo').onclick=()=>{warnG=null;render()});
+  $('#unSave')&&($('#unSave').onclick=saveUnknown);
+  $('#unName')&&($('#unName').onkeydown=e=>{if(e.key==='Enter')saveUnknown()});
+  $('#unName')&&$('#unName').focus();
+  $('#unCancel')&&($('#unCancel').onclick=()=>{pending=null;render()});
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>chooseDup(+b.dataset.p));
+  const v=currentView();
+  if(v&&tab==='scan'){
+    $('#plus').onclick=()=>{addScan(v.it.id,v.lv,v.bc);beep(true)};
+    $('#minus').onclick=()=>{undoOne(v.it.id)};
+    $('#per').onchange=e=>{const n=num(e.target.value);if(n!==null&&n>0){S.perScan[v.it.id+':'+v.lv]=n;save()}render()};
+    $('#per').onfocus=e=>e.target.select();
+    const upd=()=>{const t=calcTotal();$('#ctot').textContent=fmt(t||0);$('#cadd').disabled=!t};
+    ['#c1','#c2','#c3'].forEach(s=>{$(s).oninput=upd;$(s).onfocus=e=>e.target.select();$(s).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addManual(v.it)}}});
+    $('#cadd').onclick=()=>addManual(v.it);
+    document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#c2').value=b.dataset.q;if(!$('#c1').value)$('#c1').value='1';upd();$('#c1').focus()});
+  }
+  $('#undo')&&($('#undo').onclick=undoLast);
+  $('#lq')&&($('#lq').oninput=e=>{listQ=e.target.value;const pos=e.target.selectionStart;render();const x=$('#lq');x.focus();x.setSelectionRange(pos,pos)});
+  $('#exp')&&($('#exp').onclick=exportXlsx);
+  $('#clr')&&($('#clr').onclick=clearAll);
+  document.querySelectorAll('.li').forEach(b=>b.onclick=()=>editCount(b.dataset.id));
+}
+function bindSugg(){document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>selectSugg(+b.dataset.s))}
+function selectSugg(i){
+  const it=sugg[i];if(!it)return;sugg=[];pending=null;pick=null;
+  S.cur={id:it.id,lv:0,bc:it.bc[0][0]||it.bc.flat()[0]||''};save();render();pushDisplay();
+}
+function calcTotal(){
+  const a=num($('#c1').value),b=num($('#c2').value),c=num($('#c3').value);
+  if(a===null&&b===null&&c===null)return 0;
+  const parts=[a,b,c].filter(x=>x!==null);
+  if(parts.length<1)return 0;
+  return parts.reduce((p,x)=>p*x,1);
+}
+function addManual(it){
+  const t=calcTotal();if(!t)return;
+  const parts=['#c1','#c2','#c3'].map(s=>num($(s).value)).filter(x=>x!==null);
+  pushEntry({k:'m',i:it.id,p:t,d:parts.map(fmt).join(' × ')});
+  S.cur={id:it.id,lv:S.cur.lv,bc:S.cur.bc};
+  beep(true);afterChange();
+  const c1=$('#c1');if(c1&&!isTouch())c1.focus();
+}
+
+/* ============ dialogs ============ */
+function dlg(html,bind){const d=$('#dlg');d.innerHTML=html;bind&&bind(d);d.showModal?d.showModal():d.setAttribute('open','')}
+function closeDlg(){const d=$('#dlg');d.close?d.close():d.removeAttribute('open');render()}
+function editCount(id){
+  const it=getItem(id);if(!it)return;const cur=totals.get(id)||0;
+  dlg(`<h3>${esc(it.name)}</h3><div style="color:var(--mute);font-size:14px">اكتب الكمية الصحيحة (${esc(it.u[0])})</div>
+  <input id="ev" class="num" inputmode="decimal" value="${fmt(cur).replace(/,/g,'')}">
+  <div class="btns"><button class="ok" id="evOk">حفظ</button><button id="evGo">فتح</button></div>
+  <div class="btns" style="margin-top:8px"><button id="evDel" class="danger">حذف من الجرد</button><button id="evX">إلغاء</button></div>`,d=>{
+    const inp=d.querySelector('#ev');setTimeout(()=>{inp.focus();inp.select()},50);
+    const ok=()=>{const n=num(inp.value);if(n===null||n<0)return;const diff=n-cur;if(diff)pushEntry({k:'a',i:id,p:diff,d:'تعديل'});save();pushDisplay();scheduleSync();closeDlg()};
+    inp.onkeydown=e=>{if(e.key==='Enter')ok()};
+    d.querySelector('#evOk').onclick=ok;
+    d.querySelector('#evGo').onclick=()=>{S.cur={id,lv:0,bc:it.bc.flat()[0]||''};tab='scan';save();pushDisplay();closeDlg()};
+    d.querySelector('#evDel').onclick=()=>{const t=totals.get(id)||0;if(t)pushEntry({k:'a',i:id,p:-t,d:'حذف'});save();pushDisplay();scheduleSync();closeDlg()};
+    d.querySelector('#evX').onclick=closeDlg;
+  });
+}
+function clearAll(){
+  dlg(`<h3>مسح كل الجرد؟</h3><div style="color:var(--mute)">سيتم تصفير كل كمياتك (يبقى كل شيء مسجلاً في السجل المركزي). صدّر Excel أولاً إن أردت.</div>
+  <div class="btns" style="margin-top:14px"><button class="danger" id="yes">نعم، امسح</button><button id="no">إلغاء</button></div>`,d=>{
+    d.querySelector('#yes').onclick=()=>{for(const [k,t] of [...totals])if(t)pushEntry({k:'a',i:k,p:-t,d:'مسح الكل'});S.cur=null;save();pushDisplay();scheduleSync();closeDlg()};
+    d.querySelector('#no').onclick=closeDlg;
+  });
+}
+
+/* ============ export ============ */
+function exportXlsx(){
+  if(typeof XLSX==='undefined'){toast('مكتبة الإكسل غير محمّلة');return}
+  const rows=[['اسم المادة','المجموعة','الباركود','الوحدة الأولى','الكمية المعدودة (بالوحدة الأولى)','التفصيل','الكمية في الملف','الفرق','ملاحظة']];
+  for(const k of countedKeys()){
+    const it=getItem(k);if(!it)continue;const t=totals.get(k);
+    rows.push([it.name,it.group,it.bc.flat()[0]||'',it.u[0],t,breakdown(it,t),it.qty??'',it.qty!=null?t-it.qty:'',it.unknown?'غير موجود في الملف':'']);
+  }
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:38},{wch:16},{wch:18},{wch:12},{wch:16},{wch:24},{wch:14},{wch:10},{wch:20}];
+  // keep barcodes as text
+  for(let r=1;r<rows.length;r++){const c=ws[XLSX.utils.encode_cell({r,c:2})];if(c){c.t='s';c.v=String(c.v)}}
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,ws,'الجرد');
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  XLSX.writeFile(wb,`جرد_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`);
+}
+
+/* ============ display / monitor mode ============ */
+function pushDisplay(){
+  const v=currentView();
+  try{
+    localStorage.setItem('cc_disp',JSON.stringify(v?{name:v.it.name,group:v.it.group,bc:v.bc,count:v.total,unit:v.it.u[0],brk:breakdown(v.it,v.total),ts:Date.now()}:{ts:Date.now()}));
+  }catch(e){}
+}
+function renderDisplay(){
+  let d={};try{d=JSON.parse(localStorage.getItem('cc_disp')||'{}')}catch(e){}
+  const el=$('#disp');
+  if(!d.bc){el.innerHTML=`<div class="w">⏳ بانتظار أول مسح…</div>`;return}
+  el.innerHTML=`<div class="g">${esc(d.group||'')}</div><div class="n">${esc(d.name)}</div>${barcodeSVG(d.bc)}<div class="d ltr">${esc(d.bc)}</div>
+  <div class="c num">${fmt(d.count)}</div><div class="b">${esc(d.unit)}${d.brk?' = '+esc(d.brk):''}</div>`;
+}
+function openDisplay(){
+  const u=location.href.split('#')[0]+'#display';
+  const w=window.open(u,'ccdisplay','popup,width=1100,height=700');
+  if(!w)toast('اسمح بالنوافذ المنبثقة لفتح شاشة العرض');
+}
+if(location.hash==='#display'){
+  document.body.classList.add('display');
+  window.addEventListener('storage',e=>{if(e.key==='cc_disp')renderDisplay()});
+  setInterval(renderDisplay,1500);
+  document.addEventListener('DOMContentLoaded',renderDisplay);
+}
+
+/* ============ camera ============ */
+let camStream=null,camLoop=0,zx=null,detector=null;
+function camUpdate(){
+  const v=currentView();if(!$('#cam').classList.contains('on'))return;
+  $('#cmName').textContent=v?v.it.name:'وجّه الكاميرا نحو الباركود';
+  $('#cmSub').textContent=v?(breakdown(v.it,v.total)||v.it.u[0]):'';
+  $('#cmCnt').textContent=v?fmt(v.total):'0';
+}
+function flashCam(){const c=$('#cam');if(!c.classList.contains('on'))return;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),250)}
+function camMsg(t){const m=$('#camMsg');m.textContent=t;m.style.display=t?'block':'none'}
+async function camStart(){
+  if(!S.items.length){toast('حمّل ملف المواد أولاً');return}
+  $('#cam').classList.add('on');camMsg('');camUpdate();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('الكاميرا تحتاج فتح الصفحة عبر رابط آمن (https)');return}
+  try{
+    if('BarcodeDetector' in window){
+      detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar']});
+      camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+      const v=$('#vid');v.srcObject=camStream;await v.play();
+      let busy=false;
+      camLoop=setInterval(async()=>{
+        if(busy||v.readyState<2)return;busy=true;
+        try{const r=await detector.detect(v);if(r.length)handleScan(r[0].rawValue,'cam')}catch(e){}
+        busy=false;
+      },140);
+    }else{
+      camMsg('جاري تحميل قارئ الباركود…');
+      await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+      const Z=window.ZXing,hints=new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.ITF]);
+      hints.set(Z.DecodeHintType.TRY_HARDER,true);
+      zx=new Z.BrowserMultiFormatReader(hints,150);
+      await zx.decodeFromConstraints({video:{facingMode:'environment'}},'vid',(res)=>{if(res)handleScan(res.getText(),'cam')});
+      camMsg('');
+    }
+  }catch(e){camMsg('تعذّر تشغيل الكاميرا: '+(e.name==='NotAllowedError'?'لم يتم السماح باستخدام الكاميرا':e.message))}
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('لا يوجد اتصال بالإنترنت لتحميل القارئ'));document.head.appendChild(s)})}
+function camStop(){
+  clearInterval(camLoop);
+  try{zx&&zx.reset()}catch(e){}zx=null;
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}
+  $('#vid').srcObject=null;$('#cam').classList.remove('on');render();
+}
+
+/* ============ users + central sync ============ */
+const scriptUrl=()=>DEFAULT_SCRIPT_URL||localStorage.getItem('cc_url')||'';
+async function api(action,params,body){
+  const url=scriptUrl();if(!url)throw new Error('no-url');
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const r=body?await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a:action},body)),signal:ctl.signal})
+                :await fetch(url+(url.includes('?')?'&':'?')+new URLSearchParams(Object.assign({a:action},params||{})),{signal:ctl.signal});
+    const txt=await r.text();
+    try{return JSON.parse(txt)}
+    catch(_){throw new Error(/^\s*</.test(txt)?'الرابط يرجع صفحة وليس بيانات — تأكد من النشر: "أي شخص"، وأنك نشرت إصداراً جديداً':'ردّ غير مفهوم من السجل')}
+  }finally{clearTimeout(to)}
+}
+const errTxt=e=>e&&e.name==='AbortError'?'انتهت المهلة — الإنترنت بطيء':(e&&e.message==='Failed to fetch'||e&&e.message==='Load failed'?'المتصفح لم يستطع الوصول إلى الرابط ('+e.message+')':(e&&e.message)||String(e));
+function othersHTML(it){
+  const o=othersFor(it.id);
+  return o.length?`<div class="warnbox">⚠ عدّها أيضاً: ${o.map(x=>esc(x[0])+' (<span class="num">'+fmt(x[1])+'</span>)').join('، ')}</div>`:'';
+}
+function updateOthers(){const el=$('#oth'),v=currentView();if(el&&v&&tab==='scan')el.innerHTML=othersHTML(v.it)}
+function renderLogin(){
+  const m=$('#main');$('#sub').textContent='تسجيل الدخول';
+  if(!scriptUrl()){
+    m.innerHTML=`<div class="card login"><h2>ربط السجل المركزي</h2><p style="color:var(--mute)">الصق رابط Apps Script (ينتهي بـ /exec)</p>
+    <input id="lu" class="ltr" placeholder="https://script.google.com/macros/s/…/exec"><button class="bigbtn" id="lgo">حفظ</button></div>`;
+    $('#lgo').onclick=()=>{const v=$('#lu').value.trim();if(/^https:\/\/script\.google\.com\/.+/.test(v)){localStorage.setItem('cc_url',v.split('?')[0].trim());render()}else $('#lu').style.borderColor='var(--red)'};
+    return;
+  }
+  m.innerHTML=`<div class="card login"><h2>👤 من أنت؟</h2><select id="ln"><option>جاري التحميل…</option></select>
+    <input id="lp" class="num" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز PIN"><div id="lerr"></div>
+    <button class="bigbtn" id="lgo">دخول</button><br><button class="undo" id="lurl" style="margin-top:10px">تغيير رابط السجل</button>
+    <div class="ltr" style="font-size:11px;color:var(--mute);margin-top:8px;word-break:break-all">…${esc(scriptUrl().slice(-34))}</div></div>`;
+  api('users').then(r=>{const sel=$('#ln');if(!sel)return;sel.innerHTML=(r.users||[]).map(u=>`<option>${esc(u)}</option>`).join('')||'<option>لا يوجد موظفون</option>'})
+    .catch(er=>{const e=$('#lerr');if(e)e.textContent='تعذّر جلب الأسماء: '+errTxt(er)});
+  const go=async()=>{
+    const name=$('#ln').value,pin=$('#lp').value.trim();$('#lerr').textContent='';
+    try{
+      const r=await api('login',{name,pin});
+      if(!r.ok){$('#lerr').textContent='الرمز غير صحيح';return}
+      ME={name,pin,groups:r.groups||[]};localStorage.setItem(KEYU,JSON.stringify(ME));
+      loadState();render();syncAll();
+    }catch(er){$('#lerr').textContent='تعذّر الدخول: '+errTxt(er)}
+  };
+  $('#lgo').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('#lurl').onclick=()=>{localStorage.removeItem('cc_url');render()};
+}
+let syncing=false,syncT=0,syncState='idle';
+function pendingN(){return S.log.filter(e=>!e.sy).length}
+function paintSync(){
+  const b=$('#btnSync'),n=pendingN();
+  b.textContent=syncState==='run'?'⟳':syncState==='err'?'⚠ '+n:(n?'⟳ '+n:'☁ ✓');
+  b.title=syncState==='err'?'غير متصل — العمليات محفوظة وستُرسل تلقائياً':'متصل';
+  b.style.background=syncState==='err'?'#b45309':'';
+}
+function scheduleSync(){clearTimeout(syncT);paintSync();syncT=setTimeout(syncAll,1200)}
+async function syncAll(){
+  if(!ME||syncing)return;syncing=true;syncState='run';paintSync();
+  try{
+    const pend=S.log.filter(e=>!e.sy);
+    if(pend.length){
+      pend.forEach(e=>e.at=true);save();
+      const rows=pend.map(e=>{const it=getItem(e.i);return{id:e.uid,t:e.t,key:e.i,name:it?it.name:'',barcode:it?(it.bc.flat()[0]||''):'',group:it?it.group:'',p:e.p,k:e.k,d:e.d||''}});
+      const r=await api('push',null,{name:ME.name,pin:ME.pin,entries:rows});
+      if(!r.ok)throw new Error(r.error||'push');
+      pend.forEach(e=>{e.sy=1});save();
+    }
+    const r2=await api('pull',{name:ME.name,pin:ME.pin});
+    if(r2.ok){others=r2.others||{};updateOthers()}
+    syncState='ok';
+  }catch(e){syncState='err'}
+  syncing=false;paintSync();
+}
+function userDialog(){
+  const n=pendingN();
+  dlg(`<h3>👤 ${esc(ME.name)}</h3><div style="color:var(--mute);font-size:14px">${n?'⚠ يوجد <b class="num">'+n+'</b> عملية لم تُرسل بعد — انتظر المزامنة قبل الخروج.':'كل عملياتك مُرسلة إلى السجل المركزي.'}</div>
+  <div class="btns" style="margin-top:14px"><button class="ok" id="us1">مزامنة الآن</button><button class="danger" id="us2" ${n?'disabled style="opacity:.4"':''}>تبديل الموظف</button></div>
+  <div class="btns" style="margin-top:8px"><button id="us3">إغلاق</button></div>`,d=>{
+    d.querySelector('#us1').onclick=()=>{syncAll();closeDlg()};
+    d.querySelector('#us2').onclick=()=>{if(pendingN())return;ME=null;localStorage.removeItem(KEYU);S.log=[];S.cur=null;recompute();closeDlg()};
+    d.querySelector('#us3').onclick=closeDlg;
+  });
+}
+$('#btnSync').onclick=syncAll;$('#btnUser').onclick=()=>ME&&userDialog();
+setInterval(syncAll,10000);
+window.addEventListener('online',syncAll);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAll()});
+
+/* ============ wiring ============ */
+$('#btnFile').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
+$('#btnDisp').onclick=openDisplay;
+$('#tabScan').onclick=()=>{tab='scan';render()};
+$('#tabList').onclick=()=>{tab='list';render()};
+$('#camClose').onclick=camStop;
+$('#cmPlus').onclick=()=>{const v=currentView();if(v){addScan(v.it.id,v.lv,v.bc);beep(true)}};
+$('#cmMinus').onclick=()=>{const v=currentView();if(v)undoOne(v.it.id)};
+
+// Wireless/USB scanner: capture fast keystrokes even when nothing is focused
+let buf='',bufT=0;
+document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('display'))return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')){return}
+  if($('#dlg').open)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const now=Date.now();if(now-bufT>120)buf='';bufT=now;
+  if(e.key==='Enter'){if(buf.length>=4){e.preventDefault();const c=buf;buf='';handleScan(c,'kbd')}buf='';return}
+  if(e.key.length===1)buf+=e.key;
+});
+
+load();recompute();
+if(S.cur&&!getItem(S.cur.id))S.cur=null;
+render();pushDisplay();paintSync();if(ME)syncAll();
+window.__app={S,get ME(){return ME},parseRows,loadItems,handleScan,render,totals:()=>totals,barBits,C128};
+</script>
+</body>
+</html>
